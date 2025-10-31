@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <title>전자제품 가격 비교 쇼핑몰</title>
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/babel-standalone@7.18.12/babel.min.js"></script>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 20px; }
+    input, button { font-size: 14px; padding: 6px; margin-right: 8px; }
+    table { border-collapse: collapse; width: 100%; margin-top: 20px; }
+    th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
+    th { background-color: #f2f2f2; }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel">
+
+    function SearchApp() {
+      const [query, setQuery] = React.useState('');
+      const [results, setResults] = React.useState([]);
+      const [loading, setLoading] = React.useState(false);
+      const [error, setError] = React.useState(null);
+
+      const handleSearch = () => {
+        if(!query.trim()) {
+          alert('검색어를 입력하세요.');
+          return;
+        }
+        setLoading(true);
+        setError(null);
+
+        // 실제 서비스에서는 Flask 백엔드 /api/search?q= 엔드포인트 호출함
+        fetch('/api/search?q=' + encodeURIComponent(query))
+          .then(response => {
+            if(!response.ok) throw new Error('서버 에러');
+            return response.json();
+          })
+          .then(data => {
+            setResults(data);
+            setLoading(false);
+          })
+          .catch(e => {
+            setError(e.message);
+            setLoading(false);
+          });
+      };
+
+      return (
+        <div>
+          <h1>전자제품 가격 비교 쇼핑몰</h1>
+          <div>
+            <input
+              type="text"
+              placeholder="모델명 또는 브랜드명 입력"
+              value={query}
+              onChange={e => setQuery(e.target.value)}
+              onKeyDown={e => { if(e.key === 'Enter') handleSearch(); }}
+              style={{width:'300px'}}
+            />
+            <button onClick={handleSearch}>검색</button>
+          </div>
+
+          {loading && <p>검색 중입니다...</p>}
+          {error && <p style={{color:'red'}}>에러: {error}</p>}
+
+          {results.length > 0 && (
+            <table>
+              <thead>
+                <tr>
+                  <th>브랜드</th>
+                  <th>모델</th>
+                  <th>제조사</th>
+                  <th>가격</th>
+                  <th>상점</th>
+                  <th>구매링크</th>
+                </tr>
+              </thead>
+              <tbody>
+                {results.map(item => (
+                  <tr key={item.id}>
+                    <td>{item.brand}</td>
+                    <td>{item.model}</td>
+                    <td>{item.manufacturer}</td>
+                    <td>{item.price.toLocaleString()}원</td>
+                    <td>{item.store}</td>
+                    <td><a href={item.url} target="_blank" rel="noreferrer">구매하기</a></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+
+          {results.length === 0 && !loading && <p>검색 결과가 없습니다.</p>}
+        </div>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById('root')).render(<SearchApp />);
+
+  </script>
+</body>
+</html>
